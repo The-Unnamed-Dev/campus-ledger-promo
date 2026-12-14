@@ -1,0 +1,54 @@
+{
+  "iso-island-base": {
+    "width": 954,
+    "height": 723
+  },
+  "iso-island-base7": {
+    "width": 952,
+    "height": 793
+  },
+  "iso-island-full": {
+    "width": 951,
+    "height": 753
+  },
+  "b-canteen-lv1": {
+    "width": 816,
+    "height": 711
+  },
+  "b-canteen-lv5": {
+    "width": 806,
+    "height": 887
+  },
+  "b-bike-lv1": {
+    "width": 812,
+    "height": 719
+  },
+  "b-library-lv5": {
+    "width": 725,
+    "height": 837
+  },
+  "b-store-lv5": {
+    "width": 805,
+    "height": 742
+  },
+  "b-court-lv5": {
+    "width": 943,
+    "height": 759
+  },
+  "b-club-lv5": {
+    "width": 787,
+    "height": 783
+  },
+  "b-work-lv1": {
+    "width": 751,
+    "height": 704
+  },
+  "xiaohe-rain": {
+    "width": 839,
+    "height": 846
+  },
+  "hero-splash-island": {
+    "width": 572,
+    "height": 632
+  }
+}

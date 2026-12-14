@@ -1,0 +1,17 @@
+import React from 'react';
+import { Composition } from 'remotion';
+import './fonts';
+import { Promo } from './Promo';
+import timeline from './timeline.json';
+
+export const Root: React.FC = () => (
+  <Composition
+    id="Promo"
+    component={Promo}
+    width={timeline.width}
+    height={timeline.height}
+    fps={timeline.fps}
+    durationInFrames={Math.round(timeline.duration * timeline.fps)}
+    defaultProps={{ bgm: 0.78, sfx: 1 }}
+  />
+);

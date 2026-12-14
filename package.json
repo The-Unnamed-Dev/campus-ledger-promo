@@ -1,0 +1,25 @@
+{
+  "name": "campus-ledger-promo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "校园记账 App（CampusLedger）应用商店宣传视频，用 Remotion 代码生成",
+  "scripts": {
+    "start": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Promo out/campus-ledger-promo.mp4",
+    "still": "remotion still src/index.ts Promo",
+    "audio": "node scripts/gen-bgm.mjs",
+    "art": "node scripts/gen-art.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "typescript": "5.6.3"
+  }
+}

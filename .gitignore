@@ -1,0 +1,11 @@
+node_modules/
+out/bundle/
+out/qa/
+out/verify/
+out/campus-ledger-promo-v1.mp4
+out/f0100.png
+out/test-campus.png
+public/assets/v2/raw/
+.DS_Store
+Thumbs.db
+*.log
