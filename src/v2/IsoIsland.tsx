@@ -15,11 +15,11 @@ import { v2Asset } from './timeline';
 export const ISO_STAGE = { width: 1000, height: 758 } as const;
 
 export const ISO_PLOTS = [
-  { id: 0, x: 362, y: 334, width: 224, labelOffsetX: 0, labelOffsetY: -200 }, // Back-left (Canteen)
-  { id: 1, x: 618, y: 330, width: 222, labelOffsetX: 10, labelOffsetY: -242 }, // Back-right (Library)
-  { id: 2, x: 168, y: 444, width: 218, labelOffsetX: 52, labelOffsetY: -212 }, // Far-left (Work Center)
-  { id: 3, x: 832, y: 444, width: 222, labelOffsetX: -48, labelOffsetY: -195 }, // Far-right (Bike Shed)
-  { id: 4, x: 500, y: 622, width: 230, labelOffsetX: 0, labelOffsetY: -214 }, // Front-center (Supermart)
+  { id: 0, x: 366, y: 341, width: 224, labelOffsetX: 0, labelOffsetY: -200 }, // Back-left (Canteen)
+  { id: 1, x: 622, y: 333, width: 222, labelOffsetX: 10, labelOffsetY: -242 }, // Back-right (Library)
+  { id: 2, x: 169, y: 450, width: 218, labelOffsetX: 52, labelOffsetY: -212 }, // Far-left (Work Center)
+  { id: 3, x: 834, y: 448, width: 222, labelOffsetX: -48, labelOffsetY: -195 }, // Far-right (Bike Shed)
+  { id: 4, x: 500, y: 627, width: 230, labelOffsetX: 0, labelOffsetY: -214 }, // Front-center (Supermart)
 ] as const;
 
 export interface IsoBuildingSpec {
@@ -39,97 +39,32 @@ interface IsoWalkerPath {
   waypoints: readonly (readonly [number, number])[];
   speed: number;
   offset: number;
+  backtrack?: boolean;
 }
 
+// Pixel coordinates measured on each island's own cobblestones.
 const BASE_PATHS: readonly IsoWalkerPath[] = [
-  {
-    kid: KIDS.orange,
-    waypoints: [
-      [500, 315], [585, 345], [608, 390], [565, 432], [500, 446], [428, 430], [392, 386], [425, 342],
-    ],
-    speed: 62,
-    offset: 0,
-  },
-  {
-    kid: KIDS.blue,
-    waypoints: [
-      [250, 310], [395, 388], [500, 446], [625, 515], [735, 550], [625, 515], [500, 446], [395, 388],
-    ],
-    speed: 58,
-    offset: 2.4,
-  },
-  {
-    kid: KIDS.pink,
-    waypoints: [
-      [740, 310], [605, 385], [500, 446], [370, 515], [260, 550], [370, 515], [500, 446], [605, 385],
-    ],
-    speed: 56,
-    offset: 4.1,
-  },
-  {
-    kid: KIDS.green,
-    waypoints: [
-      [500, 446], [568, 430], [606, 388], [582, 344], [500, 316], [424, 342], [394, 388], [430, 432],
-    ],
-    speed: 52,
-    offset: 6.2,
-  },
+  { kid: KIDS.orange, waypoints: [[395, 392], [429, 410], [475, 416], [522, 410], [556, 393], [567, 372], [557, 351], [532, 332], [483, 320], [434, 326], [402, 340], [383, 365]], speed: 56, offset: 0 },
+  { kid: KIDS.blue, waypoints: [[213, 287], [291, 328], [365, 363]], speed: 53, offset: 2.4, backtrack: true },
+  { kid: KIDS.pink, waypoints: [[565, 357], [637, 331], [707, 293]], speed: 50, offset: 4.1, backtrack: true },
+  { kid: KIDS.green, waypoints: [[275, 491], [339, 459], [409, 422], [475, 421], [544, 426], [611, 464], [685, 501], [717, 515]], speed: 48, offset: 6.2, backtrack: true },
 ];
 
-/** Walking paths strictly on the wide cobblestone plaza & cross avenues of iso-island-full.png */
 const FULL_PATHS: readonly IsoWalkerPath[] = [
-  {
-    kid: KIDS.orange,
-    waypoints: [
-      [485, 300], [578, 342], [588, 412], [505, 468], [412, 428], [396, 354],
-    ],
-    speed: 62,
-    offset: 0.2,
-  },
-  {
-    kid: KIDS.blue,
-    waypoints: [
-      [255, 430], [375, 392], [492, 468], [608, 412], [505, 468], [392, 495],
-    ],
-    speed: 58,
-    offset: 1.9,
-  },
-  {
-    kid: KIDS.pink,
-    waypoints: [
-      [485, 515], [495, 468], [582, 414], [550, 360], [465, 315], [395, 375],
-    ],
-    speed: 56,
-    offset: 3.3,
-  },
-  {
-    kid: KIDS.green,
-    waypoints: [
-      [340, 345], [425, 322], [532, 302], [605, 355], [520, 425], [392, 405],
-    ],
-    speed: 54,
-    offset: 5.0,
-  },
-  {
-    kid: KIDS.purple,
-    waypoints: [
-      [498, 520], [492, 468], [405, 425], [358, 448], [420, 496],
-    ],
-    speed: 52,
-    offset: 2.7,
-  },
-  {
-    kid: KIDS.yellow,
-    waypoints: [
-      [595, 348], [496, 298], [395, 352], [414, 428], [516, 468], [602, 408],
-    ],
-    speed: 60,
-    offset: 4.5,
-  },
+  { kid: KIDS.orange, waypoints: [[138, 417], [179, 391], [218, 360], [274, 329]], speed: 53, offset: 0.2, backtrack: true },
+  { kid: KIDS.blue, waypoints: [[325, 409], [357, 422], [405, 432], [456, 451], [475, 477], [477, 517]], speed: 52, offset: 1.9, backtrack: true },
+  { kid: KIDS.pink, waypoints: [[473, 231], [504, 251], [554, 272], [605, 298]], speed: 44, offset: 3.3, backtrack: true },
+  { kid: KIDS.green, waypoints: [[557, 401], [594, 381], [624, 367], [657, 368]], speed: 45, offset: 5.0, backtrack: true },
+  { kid: KIDS.purple, waypoints: [[446, 459], [490, 446], [538, 417]], speed: 45, offset: 2.7, backtrack: true },
+  { kid: KIDS.yellow, waypoints: [[708, 433], [742, 462], [776, 482]], speed: 44, offset: 4.5, backtrack: true },
 ];
+
+const BASE_LAMP_CLIP = 'polygon(34.172% 41.632%, 34.696% 42.185%, 35.220% 42.739%, 35.744% 43.707%, 35.430% 44.813%, 35.115% 46.335%, 34.801% 46.750%, 34.801% 52.006%, 35.115% 53.250%, 35.430% 55.740%, 35.115% 56.570%, 34.591% 56.846%, 33.753% 56.708%, 33.124% 56.155%, 33.229% 55.048%, 33.648% 52.835%, 33.753% 46.611%, 33.333% 46.196%, 33.124% 44.537%, 32.704% 43.983%, 33.019% 42.877%, 33.753% 42.185%)';
 
 function samplePath(path: IsoWalkerPath, t: number): { x: number; y: number; facing: Facing; phase: number } {
-  const pts = path.waypoints;
+  const pts = path.backtrack
+    ? [...path.waypoints, ...path.waypoints.slice(1, -1).reverse()]
+    : path.waypoints;
   const segLens: number[] = [];
   let total = 0;
   for (let i = 0; i < pts.length; i++) {
@@ -177,6 +112,7 @@ export interface IsoIslandStageProps {
   labelFadeAfter?: number;
   /** Optional custom overlay inside the 1000x758 island coordinate space */
   children?: React.ReactNode;
+  light?: { brightness: number; saturation: number; cool: number };
 }
 
 export const IsoIslandStage: React.FC<IsoIslandStageProps> = ({
@@ -190,9 +126,15 @@ export const IsoIslandStage: React.FC<IsoIslandStageProps> = ({
   showLabels = true,
   labelFadeAfter = 3.2,
   children,
+  light,
 }) => {
   const floatY = breathe(t, 4.2, floatAmp);
   const paths = variant === 'full' ? FULL_PATHS : BASE_PATHS;
+  const island = variant === 'full' ? { width: 951, height: 753 } : { width: 954, height: 723 };
+  const imageScale = Math.min(ISO_STAGE.width / island.width, ISO_STAGE.height / island.height);
+  const imageLeft = (ISO_STAGE.width - island.width * imageScale) / 2;
+  const imageTop = (ISO_STAGE.height - island.height * imageScale) / 2;
+  const imageSrc = asset(v2Asset(variant === 'full' ? 'iso-island-full.png' : 'iso-island-base.png'));
 
   // Sort dynamic buildings by ground anchor Y for true isometric painter's order
   const sortedBuildings = [...buildings].sort((a, b) => ISO_PLOTS[a.plot].y - ISO_PLOTS[b.plot].y);
@@ -223,7 +165,7 @@ export const IsoIslandStage: React.FC<IsoIslandStageProps> = ({
 
       {/* Base floating isometric campus island */}
       <Img
-        src={asset(v2Asset(variant === 'full' ? 'iso-island-full.png' : 'iso-island-base.png'))}
+        src={imageSrc}
         style={{
           position: 'absolute',
           left: 0,
@@ -231,6 +173,7 @@ export const IsoIslandStage: React.FC<IsoIslandStageProps> = ({
           width: ISO_STAGE.width,
           height: ISO_STAGE.height,
           objectFit: 'contain',
+          filter: light && `sepia(${light.cool}) hue-rotate(${light.cool * 470}deg) saturate(${light.saturation}) brightness(${light.brightness})`,
         }}
       />
 
@@ -275,8 +218,8 @@ export const IsoIslandStage: React.FC<IsoIslandStageProps> = ({
                 height: bw,
                 zIndex: Math.round(plot.y),
                 opacity: slam.opacity,
-                transform: `translate(-50%, -94%) translateY(${slam.dy}px) scale(${slam.sx}, ${slam.sy})`,
-                transformOrigin: '50% 94%',
+                transform: `translate(-50%, -98%) translateY(${slam.dy}px) scale(${slam.sx}, ${slam.sy})`,
+                transformOrigin: '50% 98%',
                 pointerEvents: 'none',
               }}
             >
@@ -308,20 +251,38 @@ export const IsoIslandStage: React.FC<IsoIslandStageProps> = ({
         );
       })}
 
+      {/* Lift the painted foreground lamp above rear buildings at its ground depth. */}
+      {variant === 'base' && buildings.length > 0 ? (
+        <Img
+          src={imageSrc}
+          style={{
+            position: 'absolute',
+            left: imageLeft,
+            top: imageTop,
+            width: island.width * imageScale,
+            height: island.height * imageScale,
+            clipPath: BASE_LAMP_CLIP,
+            zIndex: Math.round(imageTop + 406 * imageScale),
+          }}
+        />
+      ) : null}
+
       {/* Animated SVG classmates strolling along the cobblestone roads */}
       {showWalkers
         ? paths.map((p, idx) => {
             const w = samplePath(p, t);
+            const footY = imageTop + w.y * imageScale;
             return (
               <div
                 key={`w-${idx}`}
                 style={{
                   position: 'absolute',
-                  left: w.x,
-                  top: w.y,
-                  zIndex: Math.round(w.y) + 8,
+                  left: imageLeft + w.x * imageScale,
+                  top: footY,
+                  zIndex: Math.round(footY),
                   transform: `scale(${walkerScale})`,
                   transformOrigin: '0 0',
+                  filter: light && `brightness(${light.brightness}) saturate(${light.saturation})`,
                   pointerEvents: 'none',
                 }}
               >

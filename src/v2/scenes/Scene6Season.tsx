@@ -9,7 +9,7 @@ import { ConfettiBurst, Viewfinder } from '../Effects';
 import { KineticTitle, StagePill, StoryCard, XiaoheActor } from '../InteractiveUI';
 import { IsoIslandStage } from '../IsoIsland';
 import { clamp01, keys, popIn, ramp, sceneFade } from '../motion';
-import { SCENES, v2Asset } from '../timeline';
+import { NIGHT_DURATION, SCENES, v2Asset } from '../timeline';
 
 const OLD_SEASONS = [
   { month: '10月赛季', score: '640 分', side: -1, rot: -10, delay: 53.35 },
@@ -26,7 +26,7 @@ export const Scene6Season: React.FC<{ t: number; fps: number }> = ({ t, fps }) =
   const snapped = t >= 51.82;
   const flash = t >= 51.82 && t < 52.28 ? Math.sin(((t - 51.82) / 0.46) * Math.PI) * 0.94 : 0;
 
-  const preScale = keys(t, [[49.09, 1.38], [51.6, 0.96]], Easing.out(Easing.cubic));
+  const preScale = keys(t, [[49.09, 1.16], [51.6, 0.96]], Easing.out(Easing.cubic));
   const preRotX = keys(t, [[49.09, 15], [51.6, 2]], Easing.out(Easing.cubic));
   const vfOpacity = ramp(t, 50.25, 0.45) * (snapped ? 0 : 1);
 
@@ -92,7 +92,7 @@ export const Scene6Season: React.FC<{ t: number; fps: number }> = ({ t, fps }) =
                 transform: `translate3d(0, 40px, 0) rotateX(${preRotX}deg) scale(${preScale})`,
               }}
             >
-              <IsoIslandStage t={t} fps={fps} variant="full" showWalkers walkerScale={0.5} floatAmp={8} />
+              <IsoIslandStage t={t + NIGHT_DURATION} fps={fps} variant="full" showWalkers walkerScale={0.5} floatAmp={10} />
             </div>
           </div>
           <Viewfinder x={110} y={480} w={860} h={960} opacity={vfOpacity} />

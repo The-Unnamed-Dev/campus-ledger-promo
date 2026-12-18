@@ -4,6 +4,7 @@
   "height": 1920,
   "bpm": 132,
   "duration": 78.2,
+  "nightBeats": 7,
   "scenes": {
     "hook": { "start": 0.0, "end": 7.27 },
     "build": { "start": 7.27, "end": 18.18 },

@@ -1,4 +1,4 @@
-// 青禾记账 · CampusLedger v2 宣传片原创配乐与拟真交互音效（132 BPM · 78.2 秒，纯 Node 可复现）
+// 青禾记账 · CampusLedger v2 宣传片原创配乐与拟真交互音效（132 BPM，纯 Node 可复现）
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,10 @@ const SR = 44100;
 const BPM = timeline.bpm;
 const BEAT = 60 / BPM;
 const BAR = BEAT * 4;
-const TOTAL = timeline.duration;
+const NIGHT_DURATION = timeline.nightBeats * BEAT;
+const NIGHT_START = timeline.scenes.season.start;
+const SEASON_BAR = Math.round(NIGHT_START / BAR);
+const TOTAL = timeline.duration + NIGHT_DURATION;
 const N = Math.ceil(SR * TOTAL);
 
 function mulberry32(seed) {
@@ -406,8 +409,8 @@ function writeWav(path, track) {
   return peak;
 }
 
-// ---------- Arrangement (132 BPM, 43 Bars = 78.2s) ----------
-const bar = (index) => index * BAR;
+// ---------- Arrangement ----------
+const bar = (index) => index * BAR + (index >= SEASON_BAR ? NIGHT_DURATION : 0);
 
 const CHORDS = {
   D: ['D3', 'A3', 'F#4'],
@@ -535,6 +538,11 @@ for (let b = bAt('weather'); b < bAt('season'); b++) {
   bgm.mix(pad(CHORDS[chord].map(hz), BAR + 0.3, 0.92), bar(b), 0.38, 0);
 }
 
+// Night interlude: let the weather cue settle, then return on the next beat.
+bgm.mix(pad(CHORDS.Bm.map(hz), NIGHT_DURATION + 0.15, 0.84), NIGHT_START, 0.41, 0);
+bgm.mix(pluck(hz('F#5'), 0.86, 0.42, 8), NIGHT_START + 2 * BEAT, 0.27, -0.18);
+bgm.mix(pluck(hz('D6'), 0.84, 0.40, 9), NIGHT_START + 4 * BEAT, 0.22, 0.18);
+
 // Scene 6 Season Snapshot (Bars 27..30): Bright chorus push!
 for (let b = bAt('season'); b < bAt('ai'); b++) {
   const i = b - bAt('season');
@@ -583,9 +591,10 @@ for (let i = 0; i < N; i++) {
 
 // ---------- Synchronized SFX Track ----------
 const sfx = new Track();
+sfx.mix(tapClick(0.85, 0.78), NIGHT_START + 0.38, 0.7, 0);
 const PITCH = ['D', 'E', 'F#', 'A', 'B', 'D', 'E', 'F#', 'A', 'B', 'D'];
 for (const ev of timeline.events) {
-  const t = ev.t;
+  const t = ev.t >= NIGHT_START ? ev.t + NIGHT_DURATION : ev.t;
   switch (ev.kind) {
     case 'pop':
       sfx.mix(pop(0.58, 1 + (ev.i ?? 0) * 0.06), t, 0.75, -0.2 + ((ev.i ?? 0) % 3) * 0.2);
