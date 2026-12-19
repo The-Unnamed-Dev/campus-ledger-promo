@@ -4,7 +4,8 @@
   "height": 1920,
   "bpm": 132,
   "duration": 78.2,
-  "nightBeats": 7,
+  "nightBeats": 16,
+  "themeTaps": { "darkBeat": 4, "lightBeat": 12 },
   "scenes": {
     "hook": { "start": 0.0, "end": 7.27 },
     "build": { "start": 7.27, "end": 18.18 },
@@ -72,11 +73,11 @@
 
     { "kind": "whoosh", "t": 56.36, "dur": 0.5, "i": 9 },
     { "kind": "pop", "t": 57.27, "i": 0 },
-    { "kind": "scan", "t": 58.64, "dur": 1.6, "i": 0 },
-    { "kind": "pop", "t": 59.32, "i": 1 },
-    { "kind": "pop", "t": 59.77, "i": 2 },
-    { "kind": "pop", "t": 60.23, "i": 3 },
-    { "kind": "pop", "t": 60.68, "i": 4 },
+    { "kind": "scan", "t": 58.64, "dur": 2.35, "i": 0 },
+    { "kind": "pop", "t": 59.15, "i": 1 },
+    { "kind": "pop", "t": 59.65, "i": 2 },
+    { "kind": "pop", "t": 60.15, "i": 3 },
+    { "kind": "pop", "t": 60.65, "i": 4 },
     { "kind": "chime_combo", "t": 61.59, "i": 1 },
 
     { "kind": "whoosh", "t": 63.64, "dur": 0.45, "i": 10 },
