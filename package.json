@@ -5,7 +5,8 @@
   "description": "校园记账 App（CampusLedger）应用商店宣传视频，用 Remotion 代码生成",
   "scripts": {
     "start": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts Promo out/campus-ledger-promo.mp4",
+    "render": "remotion render src/index.ts Promo out/verify/promo-body.mp4",
+    "postrender": "remotion ffmpeg -hide_banner -loglevel error -y -i out/verify/promo-body.mp4 -i out/campus-ledger-cover-weather.png -map 0:v:0 -map 0:a:0 -map 1:v:0 -c copy -disposition:v:1 attached_pic -movflags +faststart out/campus-ledger-promo.mp4",
     "still": "remotion still src/index.ts Promo",
     "audio": "node scripts/gen-bgm.mjs",
     "art": "node scripts/gen-art.mjs",

@@ -1,4 +1,6 @@
-// 青禾记账 · CampusLedger v2 宣传片原创配乐与拟真交互音效（132 BPM · 78.2 秒，纯 Node 可复现）
+// 青禾记账 · CampusLedger v2 宣传片原创配乐与拟真交互音效（132 BPM，纯 Node 可复现）
+import { compose } from './score.mjs';
+import { key } from './ensemble.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +12,9 @@ const OUT_DIR = resolve(here, '../public/audio');
 const SR = 44100;
 const BPM = timeline.bpm;
 const BEAT = 60 / BPM;
-const BAR = BEAT * 4;
-const TOTAL = timeline.duration;
+const NIGHT_DURATION = timeline.nightBeats * BEAT;
+const NIGHT_START = timeline.scenes.season.start;
+const TOTAL = timeline.duration + NIGHT_DURATION;
 const N = Math.ceil(SR * TOTAL);
 
 function mulberry32(seed) {
@@ -43,12 +46,7 @@ class Track {
   }
 }
 
-const midi = (note) => 440 * Math.pow(2, (note - 69) / 12);
-const NOTE = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
-const hz = (name) => {
-  const m = /^([A-G]#?)(\d)$/.exec(name);
-  return midi(NOTE[m[1]] + (Number(m[2]) + 1) * 12);
-};
+const hz = (name) => 440 * 2 ** ((key(name) - 69) / 12);
 
 const fade = (out, attackSec, releaseSec) => {
   const a = Math.max(1, Math.round(attackSec * SR));
@@ -62,42 +60,14 @@ const fade = (out, attackSec, releaseSec) => {
 };
 
 // ---------- Instruments ----------
-function marimba(freq, dur = 0.95, vel = 1) {
-  const n = Math.floor(dur * SR);
-  const out = new Float32Array(n);
-  const w = (2 * Math.PI * freq) / SR;
-  for (let i = 0; i < n; i++) {
-    const t = i / SR;
-    out[i] =
-      (Math.sin(w * i) * Math.exp(-t / 0.25) +
-        0.28 * Math.sin(4 * w * i) * Math.exp(-t / 0.055) +
-        0.1 * Math.sin(9.2 * w * i) * Math.exp(-t / 0.016)) *
-      vel;
-  }
-  return fade(out, 0.0018, 0.045);
-}
-
-function epiano(freq, dur = 1.2, vel = 1) {
-  const n = Math.floor(dur * SR);
-  const out = new Float32Array(n);
-  const w = (2 * Math.PI * freq) / SR;
-  for (let i = 0; i < n; i++) {
-    const t = i / SR;
-    const tine = 0.22 * Math.sin(7 * w * i) * Math.exp(-t / 0.06);
-    const body = (Math.sin(w * i) + 0.18 * Math.sin(2 * w * i)) * Math.exp(-t / 0.65);
-    out[i] = (body + tine) * vel * 0.72;
-  }
-  return fade(out, 0.003, 0.08);
-}
-
 function bell(freq, dur = 1.5, vel = 1) {
   const n = Math.floor(dur * SR);
   const out = new Float32Array(n);
   const partials = [
-    [1, 1, 0.8],
-    [2.756, 0.4, 0.42],
-    [5.404, 0.2, 0.22],
-    [8.933, 0.09, 0.1],
+    [1, 1, 0.58],
+    [2.756, 0.31, 0.32],
+    [5.404, 0.14, 0.19],
+    [8.933, 0.06, 0.1],
   ];
   for (let i = 0; i < n; i++) {
     const t = i / SR;
@@ -109,36 +79,6 @@ function bell(freq, dur = 1.5, vel = 1) {
     out[i] = v * vel;
   }
   return fade(out, 0.001, 0.07);
-}
-
-function pluck(freq, dur = 0.75, vel = 1, seed = 7) {
-  const period = Math.max(2, Math.round(SR / freq));
-  const rand = mulberry32(seed + Math.round(freq));
-  const line = new Float32Array(period);
-  for (let i = 0; i < period; i++) line[i] = rand() * 2 - 1;
-  const n = Math.floor(dur * SR);
-  const out = new Float32Array(n);
-  let idx = 0;
-  const damp = 0.9955;
-  for (let i = 0; i < n; i++) {
-    const next = (idx + 1) % period;
-    out[i] = line[idx];
-    line[idx] = (line[idx] + line[next]) * 0.5 * damp;
-    idx = next;
-  }
-  return fade(out, 0.001, 0.05).map((v) => v * vel);
-}
-
-function bass(freq, dur = 0.4, vel = 1) {
-  const n = Math.floor(dur * SR);
-  const out = new Float32Array(n);
-  const w = (2 * Math.PI * freq) / SR;
-  for (let i = 0; i < n; i++) {
-    const t = i / SR;
-    const env = Math.min(1, t / 0.007) * Math.exp(-t / (dur * 0.52));
-    out[i] = Math.tanh((Math.sin(w * i) + 0.34 * Math.sin(2 * w * i)) * 1.45) * env * vel;
-  }
-  return fade(out, 0.002, 0.035);
 }
 
 function kick(vel = 1) {
@@ -171,52 +111,6 @@ function shaker(vel = 1, dur = 0.075, seed = 3) {
     out[i] = hp2 * env * vel * 0.48;
   }
   return out;
-}
-
-function clap(vel = 1, seed = 5) {
-  const dur = 0.19;
-  const n = Math.floor(dur * SR);
-  const out = new Float32Array(n);
-  const rand = mulberry32(seed);
-  let low = 0, band = 0;
-  for (let i = 0; i < n; i++) {
-    const t = i / SR;
-    const x = rand() * 2 - 1;
-    low += 0.22 * band;
-    const high = x - low - 0.34 * band;
-    band += 0.22 * high;
-    let env = 0;
-    for (const at of [0, 0.01, 0.02]) if (t >= at) env = Math.max(env, Math.exp(-(t - at) / 0.0065));
-    if (t >= 0.02) env = Math.max(env, 0.72 * Math.exp(-(t - 0.02) / 0.045));
-    out[i] = band * env * vel;
-  }
-  return out;
-}
-
-function pad(freqs, dur, vel = 1) {
-  const n = Math.floor(dur * SR);
-  const out = new Float32Array(n);
-  const detunes = [-6, 0, 6];
-  for (const f of freqs) {
-    for (const cents of detunes) {
-      const w = (2 * Math.PI * f * Math.pow(2, cents / 1200)) / SR;
-      const start = Math.floor(Math.abs(Math.sin(f * 12.9898 + cents)) * 400);
-      for (let i = 0; i < n; i++) {
-        let v = 0;
-        for (let h = 1; h <= 5; h++) v += Math.sin(w * h * (i + start)) / h;
-        out[i] += v;
-      }
-    }
-  }
-  const k = 1 - Math.exp((-2 * Math.PI * 1350) / SR);
-  let y = 0;
-  for (let i = 0; i < n; i++) {
-    y += k * (out[i] - y);
-    out[i] = y;
-  }
-  const norm = vel / (freqs.length * detunes.length * 1.6);
-  for (let i = 0; i < n; i++) out[i] *= norm;
-  return fade(out, Math.min(0.45, dur * 0.25), Math.min(0.75, dur * 0.35));
 }
 
 // ---------- Game & UI SFX ----------
@@ -267,14 +161,14 @@ function chime(notes, gap = 0.058, vel = 1) {
   return out;
 }
 
-function coin(vel = 1) {
+// The six collections form a counter-melody over A7, D6 and Em7.
+const rewards = ['A5', 'C#6', 'D6', 'F#6', 'E6', 'B5'];
+function coin(index, vel = 1) {
   const dur = 0.44;
   const n = Math.floor(dur * SR);
   const out = new Float32Array(n);
-  const tones = [
-    [987.77, 0, 0.065],
-    [1318.51, 0.065, 0.35],
-  ];
+  const target = hz(rewards[index % rewards.length]);
+  const tones = [[target * 0.75, 0, 0.065], [target, 0.065, 0.35]];
   for (let i = 0; i < n; i++) {
     const t = i / SR;
     let v = 0;
@@ -283,8 +177,8 @@ function coin(vel = 1) {
       const lt = t - at;
       const w = (2 * Math.PI * f) / SR;
       v +=
-        (Math.sin(w * i) + 0.3 * Math.sin(3 * w * i)) *
-        Math.exp(-lt / (len * 0.38)) *
+        (Math.sin(w * i) + 0.21 * Math.sin(3 * w * i)) *
+        Math.exp(-lt / (len * 0.38)) * Math.min(1, (len - lt) / 0.006) *
         (lt < 0.0025 ? lt / 0.0025 : 1);
     }
     out[i] = v * vel * 0.52;
@@ -313,7 +207,7 @@ function whoosh(dur = 0.5, vel = 1, seed = 31) {
   let low = 0, band = 0;
   for (let i = 0; i < n; i++) {
     const k = i / n;
-    const fc = 320 + 3600 * Math.sin(Math.PI * k);
+    const fc = 320 + (2400 + 215 * (seed % 5)) * Math.sin(Math.PI * k);
     const f = 2 * Math.sin((Math.PI * fc) / SR);
     const x = rand() * 2 - 1;
     low += f * band;
@@ -406,173 +300,8 @@ function writeWav(path, track) {
   return peak;
 }
 
-// ---------- Arrangement (132 BPM, 43 Bars = 78.2s) ----------
-const bar = (index) => index * BAR;
-
-const CHORDS = {
-  D: ['D3', 'A3', 'F#4'],
-  G: ['G2', 'D3', 'B3'],
-  Bm: ['B2', 'F#3', 'D4'],
-  A: ['A2', 'E3', 'C#4'],
-  Em: ['E3', 'B3', 'G4'],
-};
-const ROOTS = { D: 'D2', G: 'G2', Bm: 'B1', A: 'A1', Em: 'E2' };
-const PROG = ['D', 'G', 'Bm', 'A'];
-const PROG_AI = ['G', 'A', 'Bm', 'D'];
-
-const MELODY_A = [
-  [['A4', 0, 0.5], ['D5', 0.5, 0.5], ['F#5', 1, 0.75], ['E5', 2, 0.5], ['D5', 2.5, 0.5], ['A4', 3, 1]],
-  [['B4', 0, 0.5], ['D5', 0.5, 0.5], ['G5', 1, 0.75], ['F#5', 2, 0.5], ['E5', 2.5, 0.5], ['D5', 3, 1]],
-  [['F#5', 0, 0.5], ['B5', 0.5, 0.5], ['D6', 1, 0.75], ['C#6', 2, 0.5], ['B5', 2.5, 0.5], ['F#5', 3, 1]],
-  [['E5', 0, 0.5], ['A5', 0.5, 0.5], ['C#6', 1, 0.75], ['B5', 2, 0.5], ['A5', 2.5, 0.5], ['E5', 3, 1]],
-];
-const MELODY_B = [
-  [['G5', 0, 0.5], ['B5', 0.5, 0.5], ['D6', 1, 0.5], ['B5', 1.5, 0.5], ['G5', 2, 1], ['A5', 3, 0.5], ['B5', 3.5, 0.5]],
-  [['A5', 0, 0.5], ['C#6', 0.5, 0.5], ['E6', 1, 1], ['D6', 2, 0.5], ['C#6', 2.5, 0.5], ['A5', 3, 1]],
-  [['F#5', 0, 0.5], ['A5', 0.5, 0.5], ['D6', 1, 1], ['A5', 2, 0.5], ['F#5', 2.5, 0.5], ['D5', 3, 1]],
-  [['B4', 0, 0.5], ['D5', 0.5, 0.5], ['F#5', 1, 1], ['E5', 2, 0.5], ['F#5', 2.5, 0.5], ['A5', 3, 1]],
-];
-
 const bgm = new Track();
-
-function groove(index, chord, level) {
-  const t0 = bar(index);
-  const root = hz(ROOTS[chord]);
-  const notes = CHORDS[chord].map(hz);
-  if (level >= 1) {
-    bgm.mix(kick(0.92), t0, 0.88, 0);
-    bgm.mix(kick(0.78), t0 + 2 * BEAT, 0.88, 0);
-    if (level >= 2) bgm.mix(kick(0.55), t0 + 3.5 * BEAT, 0.88, 0);
-    for (let e = 0; e < 8; e++) {
-      bgm.mix(shaker(e % 2 === 0 ? 0.5 : 0.85, 0.065, 3 + e), t0 + e * BEAT * 0.5, 0.48, 0.25);
-    }
-    if (level >= 2) {
-      bgm.mix(clap(0.82, 5), t0 + 1 * BEAT, 0.58, -0.15);
-      bgm.mix(clap(0.82, 6), t0 + 3 * BEAT, 0.58, 0.15);
-    }
-    bgm.mix(bass(root, 0.45, 1), t0, 0.74, 0);
-    bgm.mix(bass(root * 1.5, 0.28, 0.78), t0 + 1.5 * BEAT, 0.68, 0);
-    bgm.mix(bass(root, 0.45, 0.94), t0 + 2 * BEAT, 0.74, 0);
-    bgm.mix(bass(root * 2, 0.22, 0.68), t0 + 3.5 * BEAT, 0.68, 0);
-  }
-  if (level >= 1) {
-    for (const beat of [0.5, 1.5, 2.5, 3.5]) {
-      notes.forEach((f, i) => bgm.mix(pluck(f * 2, 0.45, 0.48, 7 + i), t0 + beat * BEAT + i * 0.011, 0.3, -0.3 + i * 0.3));
-    }
-  } else {
-    notes.forEach((f, i) => bgm.mix(pluck(f * 2, 0.95, 0.56, 7 + i), t0 + i * 0.02, 0.35, -0.3 + i * 0.3));
-  }
-}
-
-function melody(index, pattern, octave = 1, gain = 0.52, pan = 0.12) {
-  const t0 = bar(index);
-  for (const [name, beat, len] of pattern) {
-    bgm.mix(marimba(hz(name) * octave, Math.max(0.65, len * BEAT * 2.1), 1), t0 + beat * BEAT, gain, pan);
-  }
-}
-
-const S = timeline.scenes;
-const bAt = (name) => Math.round(S[name].start / BAR);
-
-// Scene 1 Hook (Bars 0..3): Playful crisp marimba intro + rising fill into Scene 2 drop!
-bgm.mix(pad([hz('D3'), hz('A3'), hz('F#4')], bar(4) + 0.3, 0.85), 0, 0.42, 0);
-for (let b = 0; b < 4; b++) {
-  const chord = PROG[b % 4];
-  groove(b, chord, b >= 2 ? 1 : 0);
-  melody(b, MELODY_A[b % 4], 1, 0.46, b % 2 === 0 ? -0.15 : 0.15);
-}
-// Pre-drop ascending celesta run at end of Bar 3
-['A5', 'B5', 'C#6', 'D6', 'E6', 'F#6'].forEach((n, i) =>
-  bgm.mix(marimba(hz(n), 0.75, 0.85), bar(3) + (1 + i * 0.5) * BEAT, 0.48, 0.1),
-);
-
-// Scene 2 Build Combo (Bars 4..9): Full upbeat groove + double octave punch on combo bars!
-for (let b = bAt('build'); b < bAt('merge'); b++) {
-  const i = b - bAt('build');
-  const chord = PROG[i % 4];
-  groove(b, chord, i >= 2 ? 2 : 1);
-  melody(b, MELODY_A[i % 4], 1, 0.52);
-  if (i >= 2) melody(b, MELODY_A[i % 4], 2, 0.22, -0.25);
-  bgm.mix(pad(CHORDS[chord].map(hz), BAR + 0.25, 0.75), bar(b), 0.24, 0);
-}
-
-// Scene 3 Merge Evolution (Bars 10..16): 2-bar suspense build -> EXPLOSIVE CHORUS at Bar 12 (21.82s)!
-for (let b = bAt('merge'); b < bAt('citizens'); b++) {
-  const i = b - bAt('merge');
-  const chord = PROG[i % 4];
-  if (i < 2) {
-    groove(b, chord, 0);
-    bgm.mix(pad(CHORDS[chord].map(hz), BAR + 0.25, 0.95), bar(b), 0.38, 0);
-    ['A4', 'D5', 'F#5', 'A5', 'B5', 'A5', 'F#5', 'D5'].forEach((n, e) =>
-      bgm.mix(marimba(hz(n), 0.5, 0.72), bar(b) + e * BEAT * 0.5, 0.32, -0.2),
-    );
-  } else {
-    groove(b, chord, 2);
-    melody(b, MELODY_B[(i - 2) % 4], 1, 0.55);
-    melody(b, MELODY_B[(i - 2) % 4], 2, 0.24, -0.25);
-    bgm.mix(pad(CHORDS[chord].map(hz), BAR + 0.25, 0.8), bar(b), 0.25, 0);
-  }
-}
-
-// Scene 4 Citizens & Coins (Bars 17..21): Bouncy full groove + sparkling high bell melody
-for (let b = bAt('citizens'); b < bAt('weather'); b++) {
-  const i = b - bAt('citizens');
-  const chord = PROG[i % 4];
-  groove(b, chord, 2);
-  melody(b, MELODY_A[i % 4], 1, 0.48);
-  for (const [name, beat] of MELODY_A[(i + 2) % 4]) {
-    bgm.mix(bell(hz(name) * 2, 0.8, 0.45), bar(b) + beat * BEAT, 0.16, -0.32);
-  }
-  bgm.mix(pad(CHORDS[chord].map(hz), BAR + 0.25, 0.75), bar(b), 0.24, 0);
-}
-
-// Scene 5 Weather (Bars 22..26): Atmospheric softer groove so weather shifts & rain pop!
-for (let b = bAt('weather'); b < bAt('season'); b++) {
-  const i = b - bAt('weather');
-  const chord = i === 3 ? 'Em' : PROG[i % 4];
-  groove(b, chord, i === 3 ? 0 : 1);
-  melody(b, MELODY_A[i % 4], 1, i === 3 ? 0.3 : 0.42);
-  bgm.mix(pad(CHORDS[chord].map(hz), BAR + 0.3, 0.92), bar(b), 0.38, 0);
-}
-
-// Scene 6 Season Snapshot (Bars 27..30): Bright chorus push!
-for (let b = bAt('season'); b < bAt('ai'); b++) {
-  const i = b - bAt('season');
-  const chord = PROG[i % 4];
-  groove(b, chord, 2);
-  melody(b, MELODY_B[i % 4], 1, 0.54);
-  melody(b, MELODY_B[i % 4], 2, 0.22, -0.25);
-  bgm.mix(pad(CHORDS[chord].map(hz), BAR + 0.25, 0.78), bar(b), 0.25, 0);
-}
-
-// Scene 7 Xiaohe AI Assistant (Bars 31..38): Fresh modern crisp electric-piano + clean groove!
-for (let b = bAt('ai'); b < bAt('outro'); b++) {
-  const i = b - bAt('ai');
-  const chord = PROG_AI[i % 4];
-  groove(b, chord, i % 4 === 0 ? 1 : 2);
-  const notes = CHORDS[chord].map(hz);
-  notes.forEach((f, j) => {
-    bgm.mix(epiano(f * 2, 1.35, 0.55), bar(b) + j * 0.025, 0.28, -0.25 + j * 0.25);
-    bgm.mix(epiano(f * 2, 0.9, 0.42), bar(b) + 2.5 * BEAT + j * 0.02, 0.22, 0.2 - j * 0.2);
-  });
-  melody(b, MELODY_A[(i + 1) % 4], 1, 0.42, 0.2);
-}
-
-// Scene 8 Outro (Bars 39..42): Warm triumphant finale landing on a shimmering D major chord!
-const oStart = bAt('outro');
-for (let b = oStart; b < oStart + 2; b++) {
-  const i = b - oStart;
-  const chord = PROG[i % 4];
-  groove(b, chord, 2);
-  melody(b, MELODY_B[i % 4], 1, 0.55);
-  melody(b, MELODY_B[i % 4], 2, 0.24, -0.25);
-  bgm.mix(pad(CHORDS[chord].map(hz), BAR + 0.25, 0.8), bar(b), 0.26, 0);
-}
-const tail = bar(oStart + 2);
-bgm.mix(pad([hz('D3'), hz('A3'), hz('F#4'), hz('D5')], 4.4, 1.0), tail, 0.52, 0);
-['D5', 'F#5', 'A5', 'D6', 'F#6'].forEach((n, i) => bgm.mix(bell(hz(n), 3.0, 0.72), tail + i * 0.085, 0.28, -0.35 + i * 0.17));
-bgm.mix(bass(hz('D2'), 1.6, 1.0), tail, 0.72, 0);
-
+compose({ track: bgm, timeline, random: mulberry32(132), kick, shaker });
 // Smooth fade-out tail
 for (let i = 0; i < N; i++) {
   const t = i / SR;
@@ -583,9 +312,14 @@ for (let i = 0; i < N; i++) {
 
 // ---------- Synchronized SFX Track ----------
 const sfx = new Track();
+const darkTap = NIGHT_START + timeline.themeTaps.darkBeat * BEAT;
+const lightTap = NIGHT_START + timeline.themeTaps.lightBeat * BEAT;
+sfx.mix(tapClick(0.95, 0.78), darkTap, 0.87, -0.15);
+sfx.mix(whoosh(0.80, 0.72, 54), darkTap + 0.06, 0.18, -0.12);
+sfx.mix(tapClick(0.96, 1.06), lightTap, 0.88, 0.15);
 const PITCH = ['D', 'E', 'F#', 'A', 'B', 'D', 'E', 'F#', 'A', 'B', 'D'];
 for (const ev of timeline.events) {
-  const t = ev.t;
+  const t = ev.t >= NIGHT_START ? ev.t + NIGHT_DURATION : ev.t;
   switch (ev.kind) {
     case 'pop':
       sfx.mix(pop(0.58, 1 + (ev.i ?? 0) * 0.06), t, 0.75, -0.2 + ((ev.i ?? 0) % 3) * 0.2);
@@ -594,7 +328,8 @@ for (const ev of timeline.events) {
       sfx.mix(tapClick(0.95, 1 + (ev.i ?? 0) * 0.05), t, 0.85, 0);
       break;
     case 'whoosh':
-      sfx.mix(whoosh(ev.dur ?? 0.5, 0.9, 31 + (ev.i ?? 0)), t - (ev.dur ?? 0.5) / 2, 0.52, 0);
+      sfx.mix(whoosh(ev.dur ?? 0.5, 0.9, 31 + (ev.i ?? 0)), t - (ev.dur ?? 0.5) / 2,
+        ev.t === NIGHT_START ? 0.18 : 0.36, ev.i % 2 ? 0.13 : -0.13);
       break;
     case 'land':
       sfx.mix(thud(1.0, 1 + (ev.i ?? 0) * 0.06), t, 0.88, 0);
@@ -604,12 +339,12 @@ for (const ev of timeline.events) {
       sfx.mix(pop(0.55, 1.45), t, 0.45, 0.1);
       break;
     case 'chime_combo':
-      sfx.mix(chime(['D5', 'F#5', 'A5', 'D6', 'F#6'], 0.055, 0.92), t, 0.45, 0);
+      sfx.mix(chime(['D5', 'F#5', 'A5', 'D6', 'F#6'], 0.055, 0.92), t, 0.32, 0);
       break;
     case 'merge':
-      sfx.mix(whoosh(0.55, 0.95, 37), t - 0.55, 0.55, 0);
+      sfx.mix(whoosh(0.55, 0.95, 37), t - 0.55, 0.39, 0);
       sfx.mix(thud(0.9, 0.92), t, 0.75, 0);
-      sfx.mix(chime(['D5', 'F#5', 'A5', 'D6', 'A6'], 0.055, 1.0), t, 0.5, 0);
+      sfx.mix(chime(['D5', 'F#5', 'A5', 'D6', 'A6'], 0.055, 1.0), t, 0.37, 0);
       break;
     case 'upgrade':
       sfx.mix(chime([`${PITCH[ev.i ?? 0]}5`, `${PITCH[(ev.i ?? 0) + 2]}5`, `${PITCH[(ev.i ?? 0) + 4]}6`], 0.06, 0.85), t, 0.42, 0);
@@ -618,7 +353,7 @@ for (const ev of timeline.events) {
       sfx.mix(pop(0.58, 0.92 + (ev.i ?? 0) * 0.06), t, 0.5, -0.35 + ((ev.i ?? 0) % 4) * 0.22);
       break;
     case 'coin':
-      sfx.mix(coin(0.85), t, 0.98, -0.3 + ((ev.i ?? 0) % 4) * 0.2);
+      sfx.mix(coin(ev.i ?? 0, 0.85), t, 0.69, -0.3 + ((ev.i ?? 0) % 4) * 0.2);
       break;
     case 'invite':
       sfx.mix(chime(['A5', 'D6'], 0.075, 0.82), t, 0.4, 0);
@@ -630,20 +365,20 @@ for (const ev of timeline.events) {
       sfx.mix(rainTexture(ev.dur ?? 2.3, 0.75), t, 0.48, 0);
       break;
     case 'rainbow':
-      sfx.mix(chime(['D5', 'E5', 'F#5', 'A5', 'B5', 'D6', 'F#6'], 0.045, 0.88), t, 0.46, 0);
+      sfx.mix(chime(['D5', 'E5', 'F#5', 'A5', 'B5', 'D6', 'F#6'], 0.045, 0.88), t, 0.34, 0);
       break;
     case 'shutter':
       sfx.mix(shutter(1.0), t, 1.3, 0);
       sfx.mix(shutter(0.72), t + 0.16, 1.0, 0);
       break;
     case 'scan':
-      sfx.mix(scanBeamSfx(ev.dur ?? 1.6, 0.9), t, 0.55, 0);
+      sfx.mix(scanBeamSfx(ev.dur ?? 1.6, 0.9), t, 0.26, 0);
       break;
     case 'ai_reply':
       sfx.mix(chime(['F#5', 'A5', 'D6'], 0.065, 0.78), t, 0.4, 0.1);
       break;
     case 'logo':
-      sfx.mix(chime(['D5', 'A5', 'D6', 'F#6', 'A6'], 0.08, 1.0), t, 0.52, 0);
+      sfx.mix(chime(['D5', 'A5', 'D6', 'F#6', 'A6'], 0.08, 1.0), t, 0.36, 0);
       sfx.mix(thud(0.82, 0.92), t, 0.62, 0);
       break;
     default:
@@ -652,8 +387,8 @@ for (const ev of timeline.events) {
 }
 
 mkdirSync(OUT_DIR, { recursive: true });
-master(bgm, 1.0);
-master(sfx, 0.64);
+master(bgm, 1.60);
+master(sfx, 0.46);
 const bgmPeak = writeWav(resolve(OUT_DIR, 'bgm.wav'), bgm);
 const sfxPeak = writeWav(resolve(OUT_DIR, 'sfx.wav'), sfx);
 console.log(`bgm.wav  ${((N * 4) / 1048576).toFixed(1)} MB  峰值 ${bgmPeak.toFixed(2)}`);

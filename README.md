@@ -1,12 +1,22 @@
 # 青禾记账 · CampusLedger 宣传视频工程
 
-本项目使用 **Remotion** + 精绘 **2.5D 立体校园岛素材** + **原创 132 BPM 卡点配乐与拟真音效**，为「青禾记账（CampusLedger）」生成 1080×1920 竖屏宣传视频（总时长 **78.2 秒**，30fps）。
+本项目使用 **Remotion** + 精绘 **2.5D 立体校园岛素材** + **原创 132 BPM 卡点配乐与拟真音效**，为「青禾记账（CampusLedger）」生成 1080×1920 竖屏宣传视频（总时长 **85.5 秒**，30fps）。
 
 ## 观看成片
 
-- 最终高清成片：[`out/campus-ledger-promo.mp4`](out/campus-ledger-promo.mp4)（1080×1920，30fps，H.264，约 54 MB）
+[<img src="out/campus-ledger-cover-weather.png" width="270" alt="青禾记账宣传片，点击观看" />](out/campus-ledger-promo.mp4)
 
-## 分镜概览（78.2s · 132 BPM）
+[观看高清成片](out/campus-ledger-promo.mp4) · [下载天气版封面](out/campus-ledger-cover-weather.png)
+
+运行 `npm run render` 后，Remotion 自带的 FFmpeg 会把天气版 PNG 嵌入 MP4。只认视频首帧的平台可在上传时单独选择这张封面。
+
+## 原创配乐《青禾的一天》
+
+[纯音乐](public/audio/bgm.wav)和[交互音效](public/audio/sfx.wav)是两条独立的立体声音轨。成片使用 78% 的配乐音量和 100% 的音效音量。钢琴在片头奏出六音主题，盖楼时木管和小军鼓接奏，六次收币声组成一句短旋律。天气段落后用四小节演示首页外观切换，竖琴随日出上行，木管在赛季结算时重新奏响主题。
+
+旋律、和声和编排见 [score.mjs](scripts/score.mjs)。乐器单音取自 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e)（CC0 1.0），已裁剪和调音，原始文件名见 [orchestra.json](scripts/instruments/orchestra.json)。工程内已包含渲染所需的音色，运行 `npm run audio` 可离线重新生成两条音轨。
+
+## 分镜概览（85.5s · 132 BPM）
 
 | 分镜 | 时间 | 核心内容 |
 |---|---|---|
@@ -15,9 +25,10 @@
 | **03. 高能合成进化** | `18.2s – 30.9s` | 聚光旋转台视角：两栋 Lv1 食堂合体进化为二层红灯笼 Lv5「风味餐厅」→ 3D 轮播 5 大满级立体地标 |
 | **04. 同学打工产币** | `30.9s – 40.0s` | 低视角街头景深：点击 3D 同学卡入住派工 → 小人漫步校园，3D 旋转青禾币喷涌入金库 |
 | **05. 预算控天气** | `40.0s – 49.1s` | 月度预算条联动晴/阴/雨光影反转（含打伞着急小禾）→ 守住预算破云见彩虹 |
-| **06. 赛季校史馆** | `49.1s – 56.4s` | 大广角航拍繁华大岛 → 快门闪白定格 3D 拍立得合影，叠出校史馆历月记忆 |
-| **07. 小禾 AI 助手** | `56.4s – 70.9s` | 微信账单导入 + AI 光束自动分类同步建楼 + 小禾流式消费问答与脱敏隐私守护 |
-| **08. 品牌终章** | `70.9s – 78.2s` | 精致浮空主岛 + 欢呼小禾 + 「青禾记账 · CampusLedger」品牌口号收尾 |
+| **首页外观切换** | `49.1s – 56.4s` | 点选暗色，夜幕从按钮展开，窗灯依次点亮。切回亮色，月落日出后接入赛季结算 |
+| **06. 赛季校史馆** | `56.4s – 63.6s` | 大广角航拍繁华大岛 → 快门闪白定格 3D 拍立得合影，叠出校史馆历月记忆 |
+| **07. 小禾 AI 助手** | `63.6s – 78.2s` | 微信账单导入 + AI 光束自动分类同步建楼 + 小禾流式消费问答与脱敏隐私守护 |
+| **08. 品牌终章** | `78.2s – 85.5s` | 精致浮空主岛 + 欢呼小禾 + 「青禾记账 · CampusLedger」品牌口号收尾 |
 
 ## 关键帧预览
 
@@ -48,18 +59,22 @@ npm run render
 
 ```text
 ├── out/
+│   ├── campus-ledger-cover-weather.png  # 竖版封面
 │   ├── campus-ledger-promo.mp4   # 最终高清宣传片成片
 │   └── stills/                   # 关键分镜抽帧预览图
 ├── public/
 │   ├── assets/                   # 小禾、分类图标、v2 精绘 2.5D 立体校园岛与建筑素材
-│   ├── audio/                    # 代码合成的 132 BPM BGM 与 67 处卡点交互音效
+│   ├── audio/                    # 代码合成的 132 BPM BGM 与卡点交互音效
 │   └── fonts/                    # Fredoka 与 Noto Sans SC 字体
 ├── scripts/
 │   ├── gen-bgm.mjs               # 原创配乐与交互音效合成脚本
+│   ├── score.mjs                 # 《青禾的一天》分镜乐谱
+│   ├── ensemble.mjs              # 乐器采样播放与立体声混响
+│   ├── instruments/              # 单音采样和索引
 │   ├── stills.mjs                # 批量静帧抽帧验收脚本
 │   └── process-v2-assets.py      # 2.5D 素材透明通道与去白边处理脚本
 └── src/
     ├── Promo.tsx                 # 宣传片总装入口
-    ├── timeline.json             # 全局时间轴与音效事件表（132 BPM / 78.2s）
+    ├── timeline.json             # 全局时间轴与音效事件表（132 BPM / 85.5s）
     └── v2/                       # 新版 2.5D 场景、运镜、粒子动效与交互组件
 ```

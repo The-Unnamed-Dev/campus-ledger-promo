@@ -5,10 +5,12 @@ import { AbsoluteFill, Easing } from 'remotion';
 import { fontCn, fontFamily, theme } from '../../theme';
 import { Backdrop, RainLayer, type SkyMood } from '../Backdrop';
 import { ConfettiBurst } from '../Effects';
-import { KineticTitle, SpeechBubble, StagePill, StoryCard, XiaoheActor } from '../InteractiveUI';
+import { KineticTitle, SpeechBubble, StoryCard, XiaoheActor } from '../InteractiveUI';
 import { IsoIslandStage } from '../IsoIsland';
+import { CampusWindowLights, NightSky } from '../NightLighting';
 import { clamp01, keys, popIn, ramp, sceneFade } from '../motion';
-import { SCENES, v2Asset } from '../timeline';
+import { darkButton, ThemeSwitch } from '../ThemeSwitch';
+import { DARK_TAP, LIGHT_TAP, NIGHT_DURATION, SCENES, v2Asset } from '../timeline';
 
 type WeatherState = 'sunny' | 'overcast' | 'rainy' | 'rainbow';
 
@@ -94,9 +96,19 @@ const WeatherGlyph: React.FC<{ state: WeatherState; size?: number }> = ({ state,
 
 export const Scene5Weather: React.FC<{ t: number; fps: number }> = ({ t, fps }) => {
   const { start, end } = SCENES.weather;
-  if (t < start - 0.15 || t > end + 0.3) return null;
+  const nightEnd = end + NIGHT_DURATION;
+  if (t < start - 0.15 || t > nightEnd + 0.25) return null;
 
-  const env = sceneFade(t, start, end, 0.25, 0.28);
+  // Keep the island under the season fade so the sky never flashes through to cream.
+  const env = sceneFade(t, start, nightEnd + 0.25, 0.25, 0);
+  const weatherUi = 1 - ramp(t, end - 0.12, 0.42, Easing.inOut(Easing.cubic));
+  // The first tap reveals the dark campus from the selected segment, the second brings the sun up.
+  const reveal = ramp(t, DARK_TAP, 1.08, Easing.inOut(Easing.sin));
+  const dawn = ramp(t, LIGHT_TAP, nightEnd - LIGHT_TAP - 0.10, Easing.inOut(Easing.sin));
+  const moonSet = ramp(t, LIGHT_TAP, 0.60, Easing.inOut(Easing.sin));
+  const sunrise = ramp(t, LIGHT_TAP + 0.60, nightEnd - LIGHT_TAP - 0.60, Easing.out(Easing.cubic));
+  const windows = ramp(t, DARK_TAP + 0.54, 1.17, Easing.linear) * (1 - dawn);
+  const seasonApproach = ramp(t, nightEnd - 0.65, 0.65, Easing.inOut(Easing.sin));
   const w = getWeather(t);
 
   const tintMood: SkyMood | undefined = w.rain > 0.02 ? 'rainy' : w.overcast > 0.02 ? 'overcast' : undefined;
@@ -109,14 +121,52 @@ export const Scene5Weather: React.FC<{ t: number; fps: number }> = ({ t, fps }) 
   const barColor = over ? theme.dangerFill : w.used > 0.8 ? theme.warningFill : theme.teal;
 
   const panelIn = popIn(t, 40.3, fps);
-  const camScale = keys(t, [[40.0, 1.0], [45.4, 1.07], [47.7, 1.02], [49.09, 1.08]]);
+  const camScale = keys(t, [[40.0, 1.0], [45.4, 1.07], [47.7, 1.02], [49.09, 1.08], [nightEnd - 0.65, 0.98]]) + seasonApproach * 0.18;
   const camRotY = keys(t, [[40.0, 4], [44.5, -4], [47.8, 3], [49.09, 0]]);
 
   // Switch Xiaohe cleanly between happy & umbrella-in-rain!
   const isRainyXiaohe = t >= 45.25 && t < 47.68;
 
+  const island = (night: number) => (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        perspective: 1500,
+        zIndex: 26,
+      }}
+    >
+      <div
+        style={{
+          transform: `translate3d(0, ${-40 + 80 * seasonApproach}px, 0) rotateX(${15 * seasonApproach}deg) rotateY(${camRotY}deg) scale(${camScale})`,
+        }}
+      >
+        <IsoIslandStage
+          t={t}
+          fps={fps}
+          variant="full"
+          showWalkers
+          walkerScale={0.5}
+          floatAmp={10}
+          light={{
+            brightness: 1 - w.rain * 0.16 - w.overcast * 0.06 - night * 0.45,
+            saturation: 1 - w.overcast * 0.22 - w.rain * 0.15 - night * 0.23,
+            cool: night * 0.38,
+          }}
+        >
+          {night > 0 && windows > 0 ? <CampusWindowLights strength={windows} /> : null}
+        </IsoIslandStage>
+      </div>
+    </div>
+  );
+  const radius = Math.hypot(1080 - darkButton.x, darkButton.y) * reveal;
+  const nightMask = reveal < 1 ? `circle(${radius}px at ${darkButton.x}px ${darkButton.y}px)` : undefined;
+
   return (
-    <AbsoluteFill style={{ opacity: env }}>
+    <AbsoluteFill style={{ opacity: env, isolation: 'isolate' }}>
       <Backdrop
         t={t}
         mood="sunny"
@@ -125,8 +175,22 @@ export const Scene5Weather: React.FC<{ t: number; fps: number }> = ({ t, fps }) 
         sunbeams={sunStrength * 0.85}
         petals={sunStrength * 0.7}
         clouds={0.95}
-        rainbow={w.rainbow}
+        rainbow={w.rainbow * weatherUi}
       />
+
+      {reveal < 1 ? island(0) : null}
+      {reveal > 0 ? (
+        <AbsoluteFill style={{ zIndex: 27, clipPath: nightMask }}>
+          <NightSky elapsed={t - DARK_TAP} dawn={dawn} sunrise={sunrise} moonSet={moonSet} />
+          {island(1 - dawn)}
+          {reveal < 1 ? (
+            <svg width={1080} height={1920} style={{ position: 'absolute', zIndex: 28 }}>
+              <circle cx={darkButton.x} cy={darkButton.y} r={radius} fill="none" stroke="#FFE8AA" strokeWidth={9} />
+            </svg>
+          ) : null}
+        </AbsoluteFill>
+      ) : null}
+      <ThemeSwitch t={t} fps={fps} nightMask={nightMask} />
 
       {/* Top Weather Status Pill */}
       <div
@@ -135,6 +199,7 @@ export const Scene5Weather: React.FC<{ t: number; fps: number }> = ({ t, fps }) 
           left: 540,
           top: 132,
           zIndex: 82,
+          opacity: weatherUi,
           transform: 'translate(-50%, -50%)',
           whiteSpace: 'nowrap',
         }}
@@ -209,28 +274,6 @@ export const Scene5Weather: React.FC<{ t: number; fps: number }> = ({ t, fps }) 
         plate
       />
 
-      {/* Floating Campus Island responding to Sky Weather */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          perspective: 1500,
-          zIndex: 26,
-        }}
-      >
-        <div
-          style={{
-            transform: `translate3d(0, -40px, 0) rotateY(${camRotY}deg) scale(${camScale})`,
-            filter: `brightness(${1 - w.rain * 0.16 - w.overcast * 0.06}) saturate(${1 - w.overcast * 0.22 - w.rain * 0.15})`,
-          }}
-        >
-          <IsoIslandStage t={t} fps={fps} variant="full" showWalkers walkerScale={0.5} floatAmp={10} />
-        </div>
-      </div>
-
       {/* Atmospheric Slanting Rain + Roof Splash Rings */}
       <RainLayer t={t} strength={w.rain} />
       <ConfettiBurst x={540} y={760} t={t} hitAt={47.73} scale={1.05} />
@@ -289,7 +332,7 @@ export const Scene5Weather: React.FC<{ t: number; fps: number }> = ({ t, fps }) 
           top: 1620,
           width: 920,
           zIndex: 82,
-          opacity: clamp01(panelIn * 1.6),
+          opacity: clamp01(panelIn * 1.6) * weatherUi,
           transform: `translate(-50%, -50%) translateY(${(1 - panelIn) * 120}px)`,
         }}
       >
