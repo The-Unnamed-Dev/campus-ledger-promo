@@ -6,9 +6,10 @@ import { asset } from '../../campus/art';
 import { Receipt, RECEIPTS } from '../../components/Receipt';
 import { fontCn, fontFamily, theme } from '../../theme';
 import { Backdrop } from '../Backdrop';
+import { COVER_LEAD_SECONDS, xiaoheJump } from '../CoverIntro';
 import { ConfettiBurst, SparkleStar } from '../Effects';
 import { KineticTitle, PhoneFrame3D, StagePill, TapRipple, XiaoheActor } from '../InteractiveUI';
-import { arcPoint, breathe, clamp01, keys, popIn, ramp, sceneFade } from '../motion';
+import { arcPoint, breathe, clamp01, keys, mix, popIn, ramp, sceneFade } from '../motion';
 import { SCENES, v2Asset } from '../timeline';
 
 /** Real preset expense categories from app/src/screens/ledger/LedgerSheets.tsx (PRD order + exact colors) */
@@ -32,7 +33,17 @@ export const Scene1Hook: React.FC<{ t: number; fps: number }> = ({ t, fps }) => 
 
   // Beat 1 (0..2.4s): Xiaohe tugging a huge receipt!
   const tugOut = ramp(t, 2.05, 0.42, Easing.in(Easing.cubic));
-  const tugShake = Math.sin(t * 22) * 3.5 * (1 - tugOut);
+  const tugShake = Math.sin(t * 15) * 2.4 * (1 - tugOut);
+  const jump = xiaoheJump(t + COVER_LEAD_SECONDS);
+  const landIntoTug = ramp(t, 0.6, 0.58, Easing.inOut(Easing.sin));
+  const tugCenterX = mix(jump.x + 156, 540, landIntoTug);
+  const tugCenterY = mix(jump.y - 117, 1080, landIntoTug);
+  const tugTilt = mix(jump.tilt, tugShake, landIntoTug);
+  const tugScale = mix(jump.scale / 0.66, 1, landIntoTug);
+  const unfold = ramp(t, 0.34, 0.68, Easing.inOut(Easing.sin));
+  const tail = ramp(t, 0.73, 0.66, Easing.inOut(Easing.sin));
+  const middleDepth = mix(0.12, 1, unfold);
+  const tailDepth = mix(0.14, 1, tail);
 
   // Beat 2 (2.2..5.5s): 3D Tilted Smartphone showing 1:1 authentic AddEntrySheet
   const phoneIn = popIn(t, 2.25, fps, { damping: 12, stiffness: 155, mass: 0.85 });
@@ -73,22 +84,64 @@ export const Scene1Hook: React.FC<{ t: number; fps: number }> = ({ t, fps }) => 
       />
 
       {/* Beat 1: Adorable Xiaohe tugging receipt! */}
-      {t < 2.6 ? (
-        <div
-          style={{
-            position: 'absolute',
-            left: 540 - tugOut * 640,
-            top: 1080 + (1 - popIn(t, 0.12, fps, { damping: 9, stiffness: 170 })) * 380,
-            width: 780,
-            height: 780,
-            transform: `translate(-50%, -50%) rotate(${tugShake}deg) scale(${0.75 + 0.25 * popIn(t, 0.12, fps)})`,
-            opacity: clamp01(1 - tugOut),
-            filter: 'drop-shadow(0 28px 42px rgba(45,35,20,0.16))',
-            zIndex: 35,
-          }}
-        >
-          <Img src={asset('import-a-receipt-tug.png')} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-        </div>
+      {t < 2.6 && jump.revealY < 1300 ? (
+        <AbsoluteFill style={{
+          zIndex: 35,
+          maskImage: jump.revealY > 590
+            ? `linear-gradient(to bottom, transparent ${jump.revealY - 2}px, black ${jump.revealY + 7}px)`
+            : undefined,
+        }}>
+          <div
+            style={{
+              position: 'absolute',
+              left: tugCenterX - tugOut * 640,
+              top: tugCenterY,
+              width: 780,
+              height: 780,
+              transformOrigin: '30% 65%',
+              transform: `translate(-50%, -50%) rotate(${tugTilt}deg) scale(${tugScale * jump.stretchX}, ${tugScale * jump.stretchY})`,
+              opacity: clamp01(1 - tugOut),
+              filter: 'drop-shadow(0 28px 42px rgba(45,35,20,0.16))',
+            }}
+          >
+            <Img
+              src={asset('import-a-receipt-tug.png')}
+              style={{
+                width: '100%', height: '100%', objectFit: 'contain',
+                clipPath: tail < 1
+                  ? 'polygon(0 0, 100% 0, 100% 49.9%, 38.75% 63.8%, 39.8% 64.7%, 40.4% 64.95%, 40.4% 100%, 0 100%)'
+                  : undefined,
+              }}
+            />
+            {tail < 1 && (
+              // Each panel pivots on its own diagonal fold. The bottom panel rides
+              // with the middle one, so the outer edges stay intact as it opens.
+              <AbsoluteFill style={{
+                transformOrigin: '38.75% 63.6%',
+                transform: `matrix(1, ${-(1 - middleDepth) * 0.227}, 0, ${middleDepth}, 0, 0)`,
+                opacity: ramp(t, 0.34, 0.2, Easing.inOut(Easing.sin)),
+              }}>
+                <Img
+                  src={asset('import-a-receipt-tug.png')}
+                  style={{
+                    width: '100%', height: '100%',
+                    clipPath: 'polygon(38.75% 63.55%, 100% 49.65%, 100% 68.6%, 41.8% 78%, 40.3% 78%, 40.3% 64.83%, 39.8% 64.55%)',
+                  }}
+                />
+                <Img
+                  src={asset('import-a-receipt-tug.png')}
+                  style={{
+                    position: 'absolute', inset: 0, width: '100%', height: '100%',
+                    clipPath: 'polygon(41% 77.88%, 100% 68.4%, 100% 100%, 41% 100%)',
+                    transformOrigin: '42% 77.72%',
+                    transform: `matrix(1, ${-(1 - tailDepth) * 0.161}, 0, ${tailDepth}, 0, 0)`,
+                    opacity: ramp(t, 0.73, 0.2, Easing.inOut(Easing.sin)),
+                  }}
+                />
+              </AbsoluteFill>
+            )}
+          </div>
+        </AbsoluteFill>
       ) : null}
 
       {/* Beat 2 Heading */}

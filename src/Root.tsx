@@ -4,6 +4,7 @@ import './fonts';
 import { Promo } from './Promo';
 import timeline from './timeline.json';
 import { PROMO_DURATION } from './v2/timeline';
+import { COVER_LEAD_SECONDS } from './v2/CoverIntro';
 
 export const Root: React.FC = () => (
   <Composition
@@ -12,7 +13,7 @@ export const Root: React.FC = () => (
     width={timeline.width}
     height={timeline.height}
     fps={timeline.fps}
-    durationInFrames={Math.round(PROMO_DURATION * timeline.fps)}
+    durationInFrames={Math.round(PROMO_DURATION * timeline.fps) + Math.round(COVER_LEAD_SECONDS * timeline.fps)}
     defaultProps={{ bgm: 0.78, sfx: 1 }}
   />
 );

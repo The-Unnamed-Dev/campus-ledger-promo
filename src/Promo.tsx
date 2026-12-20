@@ -1,8 +1,9 @@
 // 青禾记账 · CampusLedger 精绘 2.5D 宣传片总装
 // 60s 校园经营闭环 + 14.5s 小禾 AI 助手 + 品牌终章（答辩/路演风格）
 import React from 'react';
-import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { theme } from './theme';
+import { COVER_LEAD_SECONDS, CoverIntro } from './v2/CoverIntro';
 import { WhipWipe } from './v2/Effects';
 import { Scene1Hook } from './v2/scenes/Scene1Hook';
 import { Scene2BuildCombo } from './v2/scenes/Scene2BuildCombo';
@@ -14,7 +15,9 @@ import { Scene7XiaoheAI } from './v2/scenes/Scene7XiaoheAI';
 import { Scene8Outro } from './v2/scenes/Scene8Outro';
 import { NIGHT_DURATION, SCENES } from './v2/timeline';
 
-export const Promo: React.FC<{ bgm?: number; sfx?: number }> = ({ bgm = 0.78, sfx = 1 }) => {
+type PromoProps = { bgm?: number; sfx?: number };
+
+const PromoBody: React.FC<PromoProps> = ({ bgm = 0.78, sfx = 1 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -40,6 +43,19 @@ export const Promo: React.FC<{ bgm?: number; sfx?: number }> = ({ bgm = 0.78, sf
 
       <Audio src={staticFile('audio/bgm.wav')} volume={bgm} />
       <Audio src={staticFile('audio/sfx.wav')} volume={sfx} />
+    </AbsoluteFill>
+  );
+};
+
+export const Promo: React.FC<PromoProps> = (props) => {
+  const { fps } = useVideoConfig();
+
+  return (
+    <AbsoluteFill style={{ background: theme.cream, overflow: 'hidden' }}>
+      <Sequence from={Math.round(COVER_LEAD_SECONDS * fps)} name="宣传片正文">
+        <PromoBody {...props} />
+      </Sequence>
+      <CoverIntro />
     </AbsoluteFill>
   );
 };
