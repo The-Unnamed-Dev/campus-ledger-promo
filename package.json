@@ -2,6 +2,7 @@
   "name": "campus-ledger-promo",
   "version": "1.0.0",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "description": "校园记账 App（CampusLedger）应用商店宣传视频，用 Remotion 代码生成",
   "scripts": {
     "start": "remotion studio src/index.ts",
